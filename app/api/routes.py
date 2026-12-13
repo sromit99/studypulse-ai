@@ -1,13 +1,15 @@
-from typing import List
-from fastapi import APIRouter, HTTPException
+from typing import Optional
+from fastapi import APIRouter, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
+from app.db.storage import delete_session, get_session, list_sessions, save_session
 from app.nlp.engine import (
     answer_question,
     generate_flashcards,
     generate_quiz,
     textrank_summarize,
 )
+from app.utils.file_parser import FileParseError, MAX_UPLOAD_BYTES, extract_text_from_bytes
 
 router = APIRouter()
 
@@ -58,6 +60,8 @@ class AnalyzeRequest(BaseModel):
     summary_sentences: int = Field(5, ge=1, le=15)
     flashcard_count: int = Field(6, ge=1, le=20)
     quiz_count: int = Field(5, ge=1, le=15)
+    title: Optional[str] = Field(None, max_length=120)
+    save_history: bool = True
 
 
 class AskRequest(BaseModel):
@@ -76,6 +80,22 @@ async def get_sample_notes():
     return SAMPLE_NOTES
 
 
+@router.post("/upload")
+async def upload_document(file: UploadFile = File(...)):
+    content = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="File exceeds maximum allowed size of 5 MB")
+    try:
+        extracted = extract_text_from_bytes(file.filename or "", content)
+    except FileParseError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {
+        "filename": file.filename,
+        "word_count": len(extracted.split()),
+        "text": extracted,
+    }
+
+
 @router.post("/analyze")
 async def analyze_notes(req: AnalyzeRequest):
     if not req.text.strip():
@@ -83,7 +103,7 @@ async def analyze_notes(req: AnalyzeRequest):
     summary_res = textrank_summarize(req.text, num_sentences=req.summary_sentences)
     flashcards = generate_flashcards(req.text, count=req.flashcard_count)
     quiz = generate_quiz(req.text, count=req.quiz_count)
-    return {
+    payload = {
         "summary": summary_res["summary"],
         "summary_sources": summary_res["summary_sources"],
         "keywords": summary_res["keywords"],
@@ -91,6 +111,30 @@ async def analyze_notes(req: AnalyzeRequest):
         "flashcards": flashcards,
         "quiz": quiz,
     }
+    if req.save_history:
+        session_id = save_session(req.title or "", req.text, payload)
+        payload["session_id"] = session_id
+    return payload
+
+
+@router.get("/history")
+async def get_history():
+    return {"sessions": list_sessions()}
+
+
+@router.get("/history/{session_id}")
+async def get_history_item(session_id: int):
+    session = get_session(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Study session not found")
+    return session
+
+
+@router.delete("/history/{session_id}")
+async def delete_history_item(session_id: int):
+    if not delete_session(session_id):
+        raise HTTPException(status_code=404, detail="Study session not found")
+    return {"status": "deleted", "id": session_id}
 
 
 @router.post("/ask")

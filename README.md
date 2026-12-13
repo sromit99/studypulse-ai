@@ -11,6 +11,9 @@ A full-stack AI/ML study productivity web application built with **FastAPI** and
 
 ## Features
 
+- **PDF, DOCX, TXT & Markdown Uploads**: Upload lecture slides or notes (`POST /api/upload`, max 5 MB) with automatic text extraction.
+- **SQLite Study History**: Automatically saves analyzed sessions (`GET /api/history`, `GET /api/history/{id}`, `DELETE /api/history/{id}`) so you can reload past notes anytime.
+- **Security Hardening**: HTML-escaped frontend rendering (XSS protection), configurable `ALLOWED_ORIGINS` CORS policy, and strict file-type/size validation.
 - **TextRank Extractive Summarizer**: Ranks sentences via a cosine-similarity graph and 25-iteration damped PageRank ($d = 0.85$), preserving original reading order with **source sentence citations** (`Sentence #N`).
 - **TF-IDF Key Concepts**: Extracts top unigrams and boosted bigrams ranked by smoothed TF-IDF weight.
 - **Interactive Flashcards**: Generates definition and cloze-deletion flashcards with source sentence tags.

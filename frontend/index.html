@@ -30,7 +30,11 @@
     <section class="panel input-panel">
       <div class="panel-header">
         <h2>Study Notes</h2>
-        <span class="word-counter" id="wordCounter">0 words</span>
+        <div class="upload-wrap">
+          <input type="file" id="fileUploadInput" accept=".txt,.md,.pdf,.docx" class="hidden" />
+          <button type="button" id="uploadFileBtn" class="chip-btn">Upload PDF / DOCX / TXT</button>
+          <span class="word-counter" id="wordCounter">0 words</span>
+        </div>
       </div>
 
       <textarea
@@ -66,6 +70,7 @@
         <button class="tab" data-tab="flashcardsTab">Flashcards</button>
         <button class="tab" data-tab="quizTab">Quiz Mode</button>
         <button class="tab" data-tab="askTab">Ask Notes</button>
+        <button class="tab" data-tab="historyTab" id="historyTabBtn">History</button>
       </nav>
 
       <!-- Tab 1: Summary -->
@@ -121,6 +126,13 @@
         </form>
         <div id="askResults" class="ask-results">
           <p class="empty-msg">Uses TF-IDF cosine similarity to find the most relevant passages.</p>
+        </div>
+      </div>
+
+      <!-- Tab 5: Study History -->
+      <div id="historyTab" class="tab-content">
+        <div id="historyList" class="history-list">
+          <p class="empty-msg">Analyzed study sessions are saved automatically to SQLite.</p>
         </div>
       </div>
     </section>

@@ -119,6 +119,14 @@ body {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 12px;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.upload-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .panel-header h2 {
@@ -489,6 +497,39 @@ textarea:focus {
   padding: 1px 7px;
   border-radius: 6px;
   color: var(--ink);
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.history-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.history-meta h4 {
+  font-size: 0.92rem;
+  margin-bottom: 3px;
+}
+
+.history-meta p {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.history-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .empty-msg {
