@@ -1,44 +1,121 @@
 # StudyPulse AI — Local NLP Study Assistant
 
-A full-stack AI/ML study productivity web application built with **FastAPI** and a **from-scratch pure-Python NLP engine** (no external LLM API keys required).
+![CI](https://github.com/sromit99/studypulse-ai/actions/workflows/ci.yml/badge.svg)
 
-Paste lecture notes or textbook excerpts and instantly generate:
-- **TextRank Extractive Summaries** with compression & reading-time metrics
-- **TF-IDF Key Concepts** (unigrams + boosted bigrams)
-- **Interactive Flashcards** (definition extraction + cloze deletion)
-- **MCQ Quiz Mode** with smart distractors, instant scoring, and explanations
-- **Semantic Q&A ("Ask Your Notes")** powered by TF-IDF vectorization and cosine similarity
+A full-stack AI/ML study productivity web application built with **FastAPI** and a **from-scratch pure-Python NLP engine** — **no expensive LLM APIs, no API keys, and zero external model downloads required.**
 
-## Architecture
+> **Why no LLM API?**  
+> Classical NLP algorithms (TF-IDF, Cosine Similarity, and TextRank) run deterministically in milliseconds on CPU, cost \$0 per request, work completely offline, and let every output cite its **exact source sentence** in your notes.
+
+---
+
+## Features
+
+- **TextRank Extractive Summarizer**: Ranks sentences via a cosine-similarity graph and 25-iteration damped PageRank ($d = 0.85$), preserving original reading order with **source sentence citations** (`Sentence #N`).
+- **TF-IDF Key Concepts**: Extracts top unigrams and boosted bigrams ranked by smoothed TF-IDF weight.
+- **Interactive Flashcards**: Generates definition and cloze-deletion flashcards with source sentence tags.
+- **MCQ Quiz Mode**: Builds 4-option multiple-choice questions with smart distractors, instant scoring, and cited explanations.
+- **Semantic Q&A ("Ask Notes")**: Retrieves the best-matching passages for any question using TF-IDF cosine similarity, displaying **confidence %**, **source reference** (`Source: Sentence #N of M`), and **matched terms**.
+
+---
+
+## Architecture Diagram
 
 ```mermaid
-flowchart LR
-    U[Browser UI] -->|POST /api/analyze| API[FastAPI Backend]
-    U -->|POST /api/ask| API
-    API --> TOK[Tokenizer & Stopword Filter]
-    TOK --> TFIDF[TF-IDF Vectorizer]
-    TFIDF --> TR[TextRank Graph Summarizer]
-    TFIDF --> FC[Flashcard & MCQ Generator]
-    TFIDF --> QA[Cosine Similarity Q&A]
+flowchart TD
+    UI["Web UI (HTML / CSS / JS)"] -->|"POST /api/analyze"| API["FastAPI Router (/api)"]
+    UI -->|"POST /api/ask"| API
+    UI -->|"GET /api/sample-notes"| API
+
+    API --> TOK["Tokenizer & Stopword Filter"]
+    TOK --> TFIDF["TF-IDF Vectorizer (L2 Normalized)"]
+
+    TFIDF --> TR["TextRank Graph Summarizer"]
+    TFIDF --> KW["Key Concept Extractor"]
+    TFIDF --> FC["Flashcard & MCQ Quiz Generator"]
+    TFIDF --> QA["Cosine Similarity Q&A + Source Citations"]
+
+    TR --> RESP["JSON Response + Sentence References"]
+    KW --> RESP
+    FC --> RESP
+    QA --> RESP
+    RESP --> UI
 ```
 
-## NLP Algorithms Implemented
+---
 
-1. **TF-IDF Vectorization**: Computes smoothed inverse document frequency $\text{IDF}(t) = \ln\left(\frac{1 + N}{1 + \text{df}(t)}\right) + 1$ and L2-normalized sentence vectors.
-2. **TextRank Summarization**: Constructs a sentence-similarity graph using cosine similarity and runs 25 iterations of damped PageRank ($d = 0.85$) to extract the most central sentences in original reading order.
-3. **Flashcard & Quiz Generation**: Combines regex definition-pattern matching with TF-IDF cloze masking and distractor sampling.
+## Screenshots & Working Demo
 
-## Quick Start
+### 1. Summary, Compression Stats & Source Citations
+![StudyPulse AI Summary View](docs/screenshots/summary-view.jpg)
 
+### 2. Semantic Q&A ("Ask Notes") with Source References & Matched Terms
+![StudyPulse AI Ask Notes View](docs/screenshots/ask-notes-sources.jpg)
+
+### Quick API Demo (`curl`)
 ```bash
+# Check health
+curl http://localhost:8000/api/health
+
+# Ask a question against your notes and get source sentence references
+curl -X POST http://localhost:8000/api/ask \
+  -H "Content-Type: application/json" \
+  -d '{
+    "text": "Machine learning learns patterns from data. Overfitting occurs when a model memorizes noise. Regularization prevents overfitting by penalizing large weights.",
+    "question": "How do we prevent overfitting?",
+    "top_k": 2
+  }'
+```
+
+---
+
+## Installation (Local)
+
+### Prerequisites
+- Python 3.10+
+
+### Steps
+```bash
+git clone https://github.com/sromit99/studypulse-ai.git
+cd studypulse-ai
+
+python -m venv venv
+# Linux / macOS / Termux:
+source venv/bin/activate
+# Windows:
+# venv\Scripts\activate
+
 pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-Open **http://localhost:8000** in your browser (Swagger API docs at **http://localhost:8000/docs**).
+Open **http://localhost:8000** for the Web UI, or **http://localhost:8000/docs** for interactive Swagger API docs.
 
-## Run Tests
+---
 
+## Running Tests
+
+Automated tests run on every push/PR via **GitHub Actions** ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
+
+Run locally:
 ```bash
 python3 -m unittest discover -s tests -v
 ```
+
+---
+
+## Deployment
+
+Both the **FastAPI backend** and **static frontend** are served together from a single ASGI process (`app/main.py`).
+
+### Option 1: Deploy with Docker
+```bash
+docker build -t studypulse-ai .
+docker run -p 8000:8000 studypulse-ai
+```
+
+### Option 2: Deploy on Render (Blueprint)
+This repository includes [render.yaml](render.yaml):
+1. Push/fork this repo on GitHub.
+2. In **Render Dashboard**, click **New → Blueprint** and select `studypulse-ai`.
+3. Render automatically installs `requirements.txt`, starts `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, and monitors `/api/health`.

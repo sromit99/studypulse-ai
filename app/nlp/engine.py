@@ -185,11 +185,16 @@ def textrank_summarize(text: str, num_sentences: int = 5) -> Dict[str, object]:
         sorted(range(n), key=lambda idx: scores[idx], reverse=True)[:k]
     )
     summary_sents = [sentences[i] for i in top_indices]
+    summary_sources = [
+        {"sentence_index": i + 1, "text": sentences[i], "score": round(scores[i], 4)}
+        for i in top_indices
+    ]
     summary_words = sum(len(s.split()) for s in summary_sents)
     compression = round((1 - summary_words / max(total_words, 1)) * 100, 1)
 
     return {
         "summary": summary_sents,
+        "summary_sources": summary_sources,
         "keywords": extract_keywords(text, top_k=10),
         "stats": {
             "original_sentences": n,
@@ -226,25 +231,25 @@ def generate_flashcards(text: str, count: int = 8) -> List[Dict[str, str]]:
     used_sentences = set()
 
     # Pass 1: Definition-style sentences
-    for sent in sentences:
+    for idx, sent in enumerate(sentences):
         if len(cards) >= count:
             break
         for pattern in DEFINITION_PATTERNS:
             m = pattern.match(sent)
             if m:
                 concept = m.group(1).strip()
-                definition = m.group(2).strip()
                 if len(concept.split()) <= 6:
                     cards.append({
                         "front": f"What is {concept}?",
                         "back": sent,
                         "tag": "Definition",
+                        "source_sentence": idx + 1,
                     })
                     used_sentences.add(sent)
                     break
 
     # Pass 2: Cloze-style cards from remaining informative sentences
-    for sent in sentences:
+    for idx, sent in enumerate(sentences):
         if len(cards) >= count:
             break
         if sent in used_sentences:
@@ -258,6 +263,7 @@ def generate_flashcards(text: str, count: int = 8) -> List[Dict[str, str]]:
                 "front": f"Fill in the blank:\n{masked}",
                 "back": target.capitalize(),
                 "tag": "Key Concept",
+                "source_sentence": idx + 1,
             })
             used_sentences.add(sent)
 
@@ -282,7 +288,7 @@ def generate_quiz(text: str, count: int = 5) -> List[Dict[str, object]]:
     rng = random.Random(42)
     questions: List[Dict[str, object]] = []
 
-    for sent in sentences:
+    for idx, sent in enumerate(sentences):
         if len(questions) >= count:
             break
         target = _pick_target_term(sent, keywords)
@@ -313,6 +319,7 @@ def generate_quiz(text: str, count: int = 5) -> List[Dict[str, object]]:
             "options": [opt.capitalize() for opt in options],
             "correct_index": correct_idx,
             "explanation": sent,
+            "source_sentence": idx + 1,
         })
 
     return questions
@@ -320,22 +327,32 @@ def generate_quiz(text: str, count: int = 5) -> List[Dict[str, object]]:
 
 def answer_question(text: str, query: str, top_k: int = 3) -> List[Dict[str, object]]:
     """
-    Answer a user question over the study notes using TF-IDF cosine similarity.
+    Answer a user question over the study notes using TF-IDF cosine similarity,
+    returning source sentence references and matched keywords for transparency.
     """
     sentences = split_sentences(text)
     if not sentences or not query.strip():
         return []
 
-    tokenized_docs = [tokenize(s) for s in sentences] + [tokenize(query)]
+    query_tokens = tokenize(query)
+    tokenized_docs = [tokenize(s) for s in sentences] + [query_tokens]
     vectors, _ = compute_tfidf_vectors(tokenized_docs)
     query_vec = vectors[-1]
     sent_vecs = vectors[:-1]
+    query_term_set = set(query_tokens)
 
     scored = []
-    for sent, vec in zip(sentences, sent_vecs):
+    for idx, (sent, vec) in enumerate(zip(sentences, sent_vecs)):
         sim = cosine_similarity(query_vec, vec)
         if sim > 0.0:
-            scored.append({"passage": sent, "confidence": round(sim * 100, 1)})
+            matched_terms = sorted(t for t in query_term_set if t in vec)
+            scored.append({
+                "passage": sent,
+                "confidence": round(sim * 100, 1),
+                "source_sentence": idx + 1,
+                "source_ref": f"Source: Sentence #{idx + 1} of {len(sentences)}",
+                "matched_terms": matched_terms,
+            })
 
     scored.sort(key=lambda x: x["confidence"], reverse=True)
     return scored[:top_k]

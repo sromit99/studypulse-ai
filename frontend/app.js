@@ -95,8 +95,17 @@ function renderSummary(data) {
   $('statTime').textContent = `${data.stats.reading_time_min} min`;
   $('statSents').textContent = `${data.stats.summary_sentences} / ${data.stats.original_sentences}`;
 
-  $('summaryList').innerHTML = data.summary.length
-    ? data.summary.map(s => `<li>${s}</li>`).join('')
+  const items = data.summary_sources && data.summary_sources.length
+    ? data.summary_sources
+    : data.summary.map((text, i) => ({ sentence_index: i + 1, text }));
+
+  $('summaryList').innerHTML = items.length
+    ? items
+        .map(
+          s =>
+            `<li>${s.text} <span class="source-pill">Sentence #${s.sentence_index}</span></li>`
+        )
+        .join('')
     : '<li class="empty-msg">No summary sentences extracted.</li>';
 
   $('keywordsWrap').innerHTML = data.keywords
@@ -124,7 +133,7 @@ function drawCard() {
   $('cardProgress').textContent = `${cardIndex + 1} / ${flashcards.length}`;
   $('flashcardStage').innerHTML = `
     <div class="flashcard" id="activeCard">
-      <span class="card-tag">${c.tag} • ${cardFlipped ? 'Answer' : 'Question'}</span>
+      <span class="card-tag">${c.tag} • ${cardFlipped ? 'Answer' : 'Question'} ${c.source_sentence ? `• Sentence #${c.source_sentence}` : ''}</span>
       <div class="card-face">${cardFlipped ? c.back : c.front}</div>
       <span class="card-hint">Click card to flip</span>
     </div>
@@ -175,7 +184,7 @@ function renderQuiz(quiz) {
             )
             .join('')}
         </div>
-        <p class="quiz-exp hidden" id="qexp-${qi}">💡 ${q.explanation}</p>
+        <p class="quiz-exp hidden" id="qexp-${qi}">💡 ${q.explanation} <span class="source-pill">Sentence #${q.source_sentence || '?'}</span></p>
       </div>
     `
     )
@@ -226,8 +235,18 @@ $('askForm').addEventListener('submit', async e => {
         .map(
           a => `
           <div class="answer-card">
-            <span class="conf-badge">Similarity: ${a.confidence}%</span>
+            <div class="answer-meta">
+              <span class="conf-badge">Similarity: ${a.confidence}%</span>
+              <span class="source-pill">${a.source_ref || `Sentence #${a.source_sentence}`}</span>
+            </div>
             <p>${a.passage}</p>
+            ${
+              a.matched_terms && a.matched_terms.length
+                ? `<div class="matched-terms">Matched: ${a.matched_terms
+                    .map(t => `<span class="term-chip">${t}</span>`)
+                    .join('')}</div>`
+                : ''
+            }
           </div>
         `
         )

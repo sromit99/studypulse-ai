@@ -452,8 +452,43 @@ textarea:focus {
   display: inline-block;
   font-size: 0.74rem;
   color: #22d3ee;
-  margin-bottom: 4px;
   font-weight: 700;
+}
+
+.answer-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.source-pill {
+  display: inline-block;
+  font-size: 0.72rem;
+  color: #a5b4fc;
+  background: var(--accent-soft);
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.matched-terms {
+  margin-top: 8px;
+  font-size: 0.76rem;
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.term-chip {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 1px 7px;
+  border-radius: 6px;
+  color: var(--ink);
 }
 
 .empty-msg {

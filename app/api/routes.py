@@ -85,6 +85,7 @@ async def analyze_notes(req: AnalyzeRequest):
     quiz = generate_quiz(req.text, count=req.quiz_count)
     return {
         "summary": summary_res["summary"],
+        "summary_sources": summary_res["summary_sources"],
         "keywords": summary_res["keywords"],
         "stats": summary_res["stats"],
         "flashcards": flashcards,
