@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyPulse AI — Local NLP Study Assistant</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <div>
+          <h1>StudyPulse AI</h1>
+          <p>TF-IDF • Cosine Similarity • TextRank — 100% Local NLP</p>
+        </div>
+      </div>
+      <div class="sample-bar">
+        <span>Load Sample:</span>
+        <button class="chip-btn" data-sample="ml_basics">ML Basics</button>
+        <button class="chip-btn" data-sample="dsa_graphs">DSA Graphs</button>
+        <button class="chip-btn" data-sample="os_concepts">Operating Systems</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Panel: Input Notes -->
+    <section class="panel input-panel">
+      <div class="panel-header">
+        <h2>Study Notes</h2>
+        <span class="word-counter" id="wordCounter">0 words</span>
+      </div>
+
+      <textarea
+        id="notesInput"
+        placeholder="Paste your lecture notes, textbook excerpt, or study material here (at least 20 characters)..."
+      ></textarea>
+
+      <div class="controls-row">
+        <label>
+          Summary Sentences
+          <input type="number" id="summaryCount" min="1" max="15" value="4" />
+        </label>
+        <label>
+          Flashcards
+          <input type="number" id="flashcardCount" min="1" max="20" value="6" />
+        </label>
+        <label>
+          Quiz Questions
+          <input type="number" id="quizCount" min="1" max="15" value="5" />
+        </label>
+      </div>
+
+      <div class="action-row">
+        <button id="analyzeBtn" class="btn-primary">Analyze Notes →</button>
+        <button id="clearBtn" class="btn-ghost">Clear</button>
+      </div>
+    </section>
+
+    <!-- Right Panel: Output Tabs -->
+    <section class="panel output-panel">
+      <nav class="tabs">
+        <button class="tab active" data-tab="summaryTab">Summary &amp; Concepts</button>
+        <button class="tab" data-tab="flashcardsTab">Flashcards</button>
+        <button class="tab" data-tab="quizTab">Quiz Mode</button>
+        <button class="tab" data-tab="askTab">Ask Notes</button>
+      </nav>
+
+      <!-- Tab 1: Summary -->
+      <div id="summaryTab" class="tab-content active">
+        <div class="stats-grid" id="statsGrid">
+          <div class="stat-card"><span>Compression</span><strong id="statComp">—</strong></div>
+          <div class="stat-card"><span>Reading Time</span><strong id="statTime">—</strong></div>
+          <div class="stat-card"><span>Sentences</span><strong id="statSents">—</strong></div>
+        </div>
+
+        <h3 class="subhead">TextRank Extractive Summary</h3>
+        <ul class="summary-list" id="summaryList">
+          <li class="empty-msg">Paste notes or pick a sample above, then click <strong>Analyze Notes</strong>.</li>
+        </ul>
+
+        <h3 class="subhead">Top TF-IDF Key Concepts</h3>
+        <div class="keywords-wrap" id="keywordsWrap"></div>
+      </div>
+
+      <!-- Tab 2: Flashcards -->
+      <div id="flashcardsTab" class="tab-content">
+        <div class="flashcard-stage" id="flashcardStage">
+          <p class="empty-msg">Analyze notes to generate flashcards.</p>
+        </div>
+        <div class="flashcard-controls hidden" id="flashcardControls">
+          <button id="prevCardBtn" class="btn-outline">← Prev</button>
+          <span id="cardProgress">1 / 1</span>
+          <button id="nextCardBtn" class="btn-outline">Next →</button>
+        </div>
+      </div>
+
+      <!-- Tab 3: Quiz -->
+      <div id="quizTab" class="tab-content">
+        <div class="quiz-header hidden" id="quizHeader">
+          <span id="quizScore">Score: 0 / 0</span>
+          <button id="resetQuizBtn" class="btn-ghost">Reset Quiz</button>
+        </div>
+        <div id="quizList" class="quiz-list">
+          <p class="empty-msg">Analyze notes to generate an interactive MCQ quiz.</p>
+        </div>
+      </div>
+
+      <!-- Tab 4: Ask Your Notes -->
+      <div id="askTab" class="tab-content">
+        <form id="askForm" class="ask-form">
+          <input
+            type="text"
+            id="askInput"
+            placeholder="Ask a question about your notes (e.g., What is overfitting?)"
+            required
+          />
+          <button type="submit" class="btn-primary">Search</button>
+        </form>
+        <div id="askResults" class="ask-results">
+          <p class="empty-msg">Uses TF-IDF cosine similarity to find the most relevant passages.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
